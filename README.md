@@ -46,6 +46,21 @@ IDE Android yang berjalan di perangkat Android — semua build dilakukan di **Gi
 - [Simpan] = lokal; [Push] = unggah file ke GitHub; [Muat ulang] = segarkan daftar file repo.
 - Ikon palu → layar Build.
 
+## Dua workflow yang dibedakan
+
+| Workflow | Lokasi | Fungsi |
+|----------|--------|--------|
+| `build.yml` | repo `androidIDE` (main) | **Build APK androidIDE itu sendiri** — dipicu manual (mis. lewat PhoneIDE), input `debug`/`release`/`both`/`aab` |
+| `androidide.yml` | di-generate ke setiap proyek pengguna | **Build APK proyek dari dalam aplikasi androidIDE** — input `debug`/`release`/`both`/`aab`/`console` |
+
+## Hasil build: unduh dari artifact (bukan install)
+
+Saat build proyek pengguna **berhasil**:
+1. Layar Build menampilkan daftar **artifact GitHub Actions** (APK/AAB/zip web) beserta ukurannya.
+2. Tombol **Unduh** menyimpan artifact (zip berisi APK/AAB) ke folder **Download** perangkat (MediaStore di Android 10+, folder internal aplikasi di versi lama).
+3. Aplikasi **tidak melakukan install otomatis** — pengguna mengunduh dari artifact lalu memasang sendiri.
+4. Notifikasi muncul saat unduhan selesai.
+
 ## Alur build
 
 | Mode | Aksi di workflow |

@@ -168,6 +168,23 @@ class ProjectRepository(private val token: String) {
         service.jobLogs(url).string()
     }
 
+    suspend fun artifacts(meta: ProjectMeta, runId: Long): List<Artifact> = withContext(Dispatchers.IO) {
+        val full = meta.repoFullName
+        if (full.isBlank()) return@withContext emptyList()
+        val owner = full.substringBefore('/')
+        val name = full.substringAfter('/')
+        service.artifacts(owner, name, runId).artifacts.filterNot { it.expired }
+    }
+
+    suspend fun downloadArtifact(meta: ProjectMeta, artifactId: Long): okhttp3.ResponseBody =
+        withContext(Dispatchers.IO) {
+            val full = meta.repoFullName
+            require(full.isNotBlank()) { "Proyek belum dipush ke GitHub" }
+            val owner = full.substringBefore('/')
+            val name = full.substringAfter('/')
+            service.downloadArtifact(owner, name, artifactId)
+        }
+
     private fun collectFiles(dir: File): List<File> {
         val out = mutableListOf<File>()
         fun walk(f: File) {
@@ -213,7 +230,7 @@ class ProjectRepository(private val token: String) {
                     NotificationUtil.notifyBuild(
                         context, meta.id,
                         "Build berhasil",
-                        "${meta.name}: build selesai di GitHub Actions."
+                        "${meta.name}: build selesai. APK/AAB siap diunduh dari artifact GitHub."
                     )
                 status == "completed" && conclusion != null ->
                     NotificationUtil.notifyBuild(

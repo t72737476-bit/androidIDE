@@ -124,6 +124,20 @@ data class TreeResponse(
 )
 
 @Serializable
+data class Artifact(
+    val id: Long,
+    val name: String,
+    val size_in_bytes: Long = 0,
+    val expired: Boolean = false
+)
+
+@Serializable
+data class ArtifactsResponse(
+    val artifacts: List<Artifact> = emptyList(),
+    val total_count: Int = 0
+)
+
+@Serializable
 data class DispatchRequest(
     val ref: String,
     val inputs: Map<String, String> = emptyMap()
@@ -188,6 +202,21 @@ interface GitHubService {
         @Path("repo") repo: String,
         @Path("runId") runId: Long
     ): JobsResponse
+
+    @GET("repos/{owner}/{repo}/actions/runs/{runId}/artifacts")
+    suspend fun artifacts(
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Path("runId") runId: Long
+    ): ArtifactsResponse
+
+    @Streaming
+    @GET("repos/{owner}/{repo}/actions/artifacts/{artifactId}/zip")
+    suspend fun downloadArtifact(
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Path("artifactId") artifactId: Long
+    ): ResponseBody
 
     @Streaming
     @GET
