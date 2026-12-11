@@ -10,8 +10,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -148,7 +148,7 @@ fun EditorScreen(
                         selectedPath?.let { localFile(it).writeText(text) }
                         scope.launch { snackbar.showSnackbar("Disimpan: ${displayName(selectedPath ?: "")}") }
                     }) {
-                        Icon(Icons.Default.Save, contentDescription = "Simpan")
+                        Icon(Icons.Default.Done, contentDescription = "Simpan")
                     }
                     IconButton(onClick = {
                         val token = TokenStore.get(context)

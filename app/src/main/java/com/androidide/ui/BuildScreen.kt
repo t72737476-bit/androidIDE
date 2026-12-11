@@ -38,12 +38,14 @@ import androidx.compose.ui.unit.dp
 import com.androidide.data.Artifact
 import com.androidide.data.BuildType
 import com.androidide.data.Prefs
+import com.androidide.data.ProjectMeta
 import com.androidide.data.ProjectRepository
 import com.androidide.data.ProjectsStore
 import com.androidide.data.RunState
 import com.androidide.data.TokenStore
 import com.androidide.util.Downloads
 import com.androidide.util.NotificationUtil
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
