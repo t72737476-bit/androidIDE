@@ -35,12 +35,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.androidide.data.Artifact
 import com.androidide.data.BuildType
 import com.androidide.data.Prefs
 import com.androidide.data.ProjectRepository
 import com.androidide.data.ProjectsStore
 import com.androidide.data.RunState
 import com.androidide.data.TokenStore
+import com.androidide.util.Downloads
 import com.androidide.util.NotificationUtil
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -62,6 +64,8 @@ fun BuildScreen(
     var logText by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var pollTick by remember { mutableStateOf(0) }
+    var artifacts by remember { mutableStateOf<List<Artifact>>(emptyList()) }
+    var downloading by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(meta.id, pollTick) {
         if (meta.repoFullName.isBlank()) return@LaunchedEffect
@@ -97,6 +101,9 @@ fun BuildScreen(
                         jobSummary = jobs.map { job ->
                             "${job.name}: ${job.conclusion ?: job.status}"
                         }
+                        if (run.conclusion == "success") {
+                            artifacts = repo.artifacts(meta, run.id)
+                        }
                         if (logText.isBlank()) {
                             logText = fetchLogs(repo, meta, jobs)
                         }
@@ -130,6 +137,7 @@ fun BuildScreen(
                 Prefs.setRunState(context, target.id, RunState())
                 runState = RunState()
                 logText = ""
+                artifacts = emptyList()
                 jobSummary = listOf("Build ${type.label} dipicu — menunggu runner…")
                 snackbar.showSnackbar("Build ${type.label} dipicu di GitHub")
                 pollTick++
@@ -210,6 +218,9 @@ fun BuildScreen(
                                 } else {
                                     val jobs = repo.jobs(meta, run.id)
                                     logText = fetchLogs(repo, meta, jobs)
+                                    if (run.conclusion == "success") {
+                                        artifacts = repo.artifacts(meta, run.id)
+                                    }
                                 }
                             } catch (e: Exception) {
                                 snackbar.showSnackbar("Gagal memuat log: ${e.message}")
@@ -229,6 +240,68 @@ fun BuildScreen(
                     enabled = logText.isNotBlank()
                 ) {
                     Text("Log terakhir")
+                }
+            }
+
+            if (artifacts.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Build berhasil — unduh hasil dari artifact GitHub (bukan install):",
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Spacer(Modifier.height(4.dp))
+                artifacts.forEach { artifact ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(artifact.name, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    "${artifact.size_in_bytes / 1024} KB • artifact GitHub Actions",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val token = TokenStore.get(context) ?: return@OutlinedButton
+                                    scope.launch {
+                                        downloading = artifact.name
+                                        try {
+                                            val repo = ProjectRepository(token)
+                                            val body = repo.downloadArtifact(meta, artifact.id)
+                                            val where = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                body.byteStream().use { stream ->
+                                                    Downloads.save(context, artifact.name + ".zip", stream)
+                                                }
+                                            }
+                                            NotificationUtil.notifyBuild(
+                                                context, meta.id,
+                                                "Artifact terunduh",
+                                                "${artifact.name}.zip tersimpan di $where"
+                                            )
+                                            snackbar.showSnackbar("Tersimpan: $where")
+                                        } catch (e: Exception) {
+                                            snackbar.showSnackbar("Unduhan gagal: ${e.message}")
+                                        } finally {
+                                            downloading = null
+                                        }
+                                    }
+                                },
+                                enabled = downloading == null
+                            ) {
+                                Text(
+                                    if (downloading == artifact.name) "Mengunduh…"
+                                    else "Unduh"
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
